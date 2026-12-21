@@ -666,7 +666,6 @@ if user_prompt:
                             break
 
                     if reply is not None:
-                        msg_idx = len(st.session_state.messages)
                         st.session_state.messages.append({
                             "role": "assistant",
                             "content": reply,
@@ -678,7 +677,7 @@ if user_prompt:
                         if q_modes_selected > 0:
                             st.session_state.questions_practiced += int(num_questions) * q_modes_selected
 
-                        render_assistant_message(reply, msg_idx)
+                        st.rerun()
                     else:
                         st.error(f"All models are busy right now. Please try again in a minute. Details: {last_error}")
 
