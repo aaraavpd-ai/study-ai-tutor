@@ -400,11 +400,14 @@ with st.sidebar:
                 if isinstance(loaded.get("messages"), list):
                     st.session_state.messages = loaded["messages"]
                 st.session_state.last_restored_file = file_id
-                st.success("✅ Progress restored!")
+                st.rerun()
             except Exception as e:
                 st.error(f"Could not read backup file: {e}")
         else:
-            st.caption("✅ Backup loaded.")
+            st.success(
+                f"✅ Restored {len(st.session_state.messages)} chat message(s) "
+                f"and {len(st.session_state.marks_log)} mark(s)!"
+            )
 
     if DONATION_URL.strip():
         st.divider()
