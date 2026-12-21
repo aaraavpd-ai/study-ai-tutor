@@ -138,6 +138,7 @@ def clean_for_pdf(text: str) -> str:
         .decode("latin-1")
     )
 
+@st.cache_data(show_spinner=False)
 def build_pdf_bytes(title: str, main_body: str, answer_key: str = "") -> bytes:
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
@@ -190,6 +191,9 @@ if "marks_log" not in st.session_state:
 
 if "exam_end_ts" not in st.session_state:
     st.session_state.exam_end_ts = None
+
+if "last_restored_file" not in st.session_state:
+    st.session_state.last_restored_file = None
 
 # --- Helper to Load API Key Quietly from Secrets ---
 def get_api_key():
@@ -384,7 +388,8 @@ with st.sidebar:
         key="restore_json_uploader",
     )
     if restore_file is not None:
-        if st.button("📂 Load This Backup", use_container_width=True):
+        file_id = f"{restore_file.name}_{restore_file.size}"
+        if st.session_state.last_restored_file != file_id:
             try:
                 loaded = json.loads(restore_file.getvalue().decode("utf-8"))
                 if isinstance(loaded.get("marks_log"), list):
@@ -394,10 +399,12 @@ with st.sidebar:
                     st.session_state.questions_practiced = loaded["questions_practiced"]
                 if isinstance(loaded.get("messages"), list):
                     st.session_state.messages = loaded["messages"]
-                st.success("Progress restored!")
-                st.rerun()
+                st.session_state.last_restored_file = file_id
+                st.success("✅ Progress restored!")
             except Exception as e:
                 st.error(f"Could not read backup file: {e}")
+        else:
+            st.caption("✅ Backup loaded.")
 
     if DONATION_URL.strip():
         st.divider()
