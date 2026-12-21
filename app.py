@@ -143,20 +143,28 @@ def build_pdf_bytes(title: str, main_body: str, answer_key: str = "") -> bytes:
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
-    pdf.multi_cell(0, 9, clean_for_pdf(title))
+    pdf.multi_cell(pdf.epw, 9, clean_for_pdf(title), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
     pdf.set_font("Helvetica", "", 11)
     for line in main_body.splitlines():
-        pdf.multi_cell(0, 6, clean_for_pdf(line))
+        if line.strip():
+            pdf.set_x(pdf.l_margin)
+            pdf.multi_cell(pdf.epw, 6, clean_for_pdf(line), new_x="LMARGIN", new_y="NEXT")
+        else:
+            pdf.ln(4)
     if answer_key.strip():
         pdf.add_page()
         pdf.set_font("Helvetica", "B", 14)
-        pdf.multi_cell(0, 9, "Answer Key / Marking Scheme")
+        pdf.multi_cell(pdf.epw, 9, "Answer Key / Marking Scheme", new_x="LMARGIN", new_y="NEXT")
         pdf.ln(3)
         pdf.set_font("Helvetica", "", 11)
         for line in answer_key.splitlines():
-            pdf.multi_cell(0, 6, clean_for_pdf(line))
-    out = pdf.output(dest="S")
+            if line.strip():
+                pdf.set_x(pdf.l_margin)
+                pdf.multi_cell(pdf.epw, 6, clean_for_pdf(line), new_x="LMARGIN", new_y="NEXT")
+            else:
+                pdf.ln(4)
+    out = pdf.output()
     return bytes(out) if isinstance(out, (bytes, bytearray)) else out.encode("latin-1")
 
 # --- Session State Initialization ---
@@ -219,15 +227,18 @@ def render_assistant_message(content: str, msg_index: int):
         )
     with dcol2:
         if HAS_FPDF:
-            pdf_bytes = build_pdf_bytes(f"Study AI Tutor (by {DEVELOPER_NAME}) - Practice Sheet", main_body, answer_key)
-            st.download_button(
-                label="📄 Download PDF",
-                data=pdf_bytes,
-                file_name=f"study_ai_{msg_index}.pdf",
-                mime="application/pdf",
-                key=f"dl_pdf_{msg_index}",
-                use_container_width=True,
-            )
+            try:
+                pdf_bytes = build_pdf_bytes(f"Study AI Tutor (by {DEVELOPER_NAME}) - Practice Sheet", main_body, answer_key)
+                st.download_button(
+                    label="📄 Download PDF",
+                    data=pdf_bytes,
+                    file_name=f"study_ai_{msg_index}.pdf",
+                    mime="application/pdf",
+                    key=f"dl_pdf_{msg_index}",
+                    use_container_width=True,
+                )
+            except Exception:
+                st.caption("PDF export skipped for this reply — use .txt instead.")
         else:
             st.caption("Install `fpdf2` for PDF export.")
 
